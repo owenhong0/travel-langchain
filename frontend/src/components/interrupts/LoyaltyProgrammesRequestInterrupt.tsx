@@ -1,34 +1,66 @@
 // src/components/interrupts/LoyaltyProgrammesRequestInterrupt.tsx  (route: loyalty)
-import { useState } from "react";
-import { useReviewInterrupt } from "../../hooks/useReviewInterrupt";
-import { UnknownInterruptFallback } from "./UnknownInterruptFallback";
-import { HistoricalBanner } from "../HistoricalBanner";
+import {type FormEvent, useState} from "react";
+import {useReviewInterrupt} from "../../hooks/useReviewInterrupt";
+import {useTripThreadContext} from "../../hooks/useTripThreadContext";
+import {HistoricalBanner} from "../HistoricalBanner";
+import {ProcessingState} from "../ProcessingState";
+import {UnknownInterruptFallback} from "./UnknownInterruptFallback";
+
+// The programs lodging_graph.py can look up (CHAIN_PROGRAM_ALIASES). Anything typed in the box is
+// saved with the trip, but isn't searched until it's added there.
+const PROGRAMS = ["Marriott Bonvoy", "World of Hyatt", "IHG One Rewards", "Hilton Honors"];
 
 export function LoyaltyProgrammesRequestInterrupt() {
-    const [programme, setProgramme] = useState("");
-    const [entries, setEntries] = useState<string[]>([]);
-    const { interrupt, isLive, isStreaming, submit } = useReviewInterrupt("loyalty_programmes_request");
-    
-    if (!interrupt) return <UnknownInterruptFallback />;
+    const [edited, setEdited] = useState<string[] | null>(null);
+    const [editedOther, setOther] = useState<string | null>(null);
+    const {interrupt, isLive, isStreaming, isProcessing, submit} = useReviewInterrupt("loyalty_programmes_request");
+    const {values} = useTripThreadContext();
 
-    const addEntry = () => {
-        if (!programme.trim()) return;
-        setEntries((prev) => [...prev, programme.trim()]);
-        setProgramme("");
+    if (isProcessing) return <ProcessingState/>;
+    if (!interrupt) return <UnknownInterruptFallback/>;
+
+    // A past step shows what was saved after it was answered
+    const saved = isLive ? [] : (values?.loyalty_programmes as string[] | undefined) ?? [];
+    const picked = edited ?? saved.filter(p => PROGRAMS.includes(p));
+    const other = editedOther ?? saved.filter(p => !PROGRAMS.includes(p)).join(", ");
+    const toggle = (name: string) =>
+        setEdited(picked.includes(name) ? picked.filter(p => p !== name) : [...picked, name]);
+
+    const answer = [...picked, other.trim()].filter(Boolean).join(", ");
+
+    const send = (e: FormEvent) => {
+        e.preventDefault();
+        // collect_loyalty_programmes() splits on commas
+        void submit(answer || "skip");
     };
-    // TODO: confirm loyalty_programmes expects a plain string[] vs richer objects
-    const handleSubmit = () => submit(entries);
 
     return (
         <>
-            {!isLive && <HistoricalBanner />}
-            <section>
-                <h1>Any loyalty programmes to use?</h1>
-                <p>E.g. hotel points, airline miles, credit card travel points.</p>
-                <input value={programme} onChange={(e) => setProgramme(e.target.value)} placeholder="Chase Sapphire Reserve" disabled={isStreaming} />
-                <button onClick={addEntry} disabled={isStreaming || !programme.trim()}>Add</button>
-                <ul>{entries.map((e, i) => <li key={i}>{e}</li>)}</ul>
-                <button onClick={handleSubmit} disabled={isStreaming}>{entries.length ? "Continue" : "Skip"}</button>
+            {!isLive && <HistoricalBanner/>}
+            <section className="step-panel">
+                <header>
+                    <h1 className="step-panel__title">Do you collect hotel points?</h1>
+                    <p className="step-panel__subtitle">
+                        Pick any you have, and we'll check which hotels take them. If you don't, skip this.
+                    </p>
+                </header>
+                <div className="toggle-group" style={{justifyContent: "flex-start"}} role="group" aria-label="Hotel programs">
+                    {PROGRAMS.map(name => (
+                        <button key={name} type="button" className="toggle" aria-pressed={picked.includes(name)}
+                                disabled={isStreaming} onClick={() => toggle(name)}>{name}</button>
+                    ))}
+                </div>
+                <form className="change-bar" style={{flex: "none", marginTop: "auto"}} onSubmit={send}>
+                    <label className="change-bar__field">
+                        <span>Something else?</span>
+                        <input className="field" value={other} disabled={isStreaming}
+                               onChange={(e) => setOther(e.target.value)}
+                               placeholder="Accor Live Limitless, Wyndham Rewards"/>
+                    </label>
+                    <button className="btn btn--solid" disabled={isStreaming}>
+                        {isStreaming ? "Working…" : answer ? "Next" : "Skip"}
+                    </button>
+                </form>
             </section>
         </>
     );

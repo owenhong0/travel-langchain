@@ -48,3 +48,225 @@
     outline: 2px solid var(--c-text);
     outline-offset: 3px;
 }
+
+
+/* ==========================================================
+   PLANNING STEPS: photo, left nav, dark panel, inputs, buttons
+   ========================================================== */
+/* Used by every page inside PlanLayout.tsx.
+   px, not rem: index.css sets the root to 18px, so 1rem is not the 16px Figma uses.
+   Sizes are measured off a small screenshot. Check them against Figma's Dev Mode. */
+.plan {
+    --fs-step-title: clamp(28px, 2.78vw, 44px);
+    --fs-step-name: clamp(18px, 1.53vw, 24px);
+    --fs-step-body: clamp(14px, 1.11vw, 17px);
+    --fs-step-small: clamp(13px, 0.97vw, 15px);
+    --c-step-panel: #1C1C1CB8;
+    --c-step-line: #FFFFFF40;
+    --c-step-field: #FFFFFF29;
+    --radius-step: 28px;
+    --radius-step-control: 10px;
+    --scrim-top: linear-gradient(#00000040, #00000040);
+    color-scheme: dark;            /* white icon in the native date picker */
+    font-size: var(--fs-step-body);
+    line-height: 1.4;
+}
+.plan .fullbleed__content { padding: 42px 28px 42px var(--pad-x); }
+.plan__grid {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: clamp(150px, 14.2vw, 220px) minmax(0, 1fr);
+}
+.plan__main { min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.plan__error { padding: 12px 20px; border-radius: var(--radius-step-control); background: #7A1F1FE6; }
+
+/* ---------- Left nav ---------- */
+.step-nav { display: flex; flex-direction: column; gap: 16px; padding-right: 20px; text-shadow: 0 1px 8px #00000099; }
+.step-nav__brand { font-size: 20px; font-weight: 900; font-style: italic; }
+.step-nav__list { margin: 0; padding: 0; list-style: none; display: grid; gap: 16px; }
+.step-nav nav { min-height: 0; overflow-y: auto; }
+.step-nav__section { margin-top: 14px; }
+.step-nav__link { text-align: left; text-shadow: inherit; }
+.step-nav__link:hover:not(:disabled), .step-nav__link[aria-current] { text-decoration: underline; text-underline-offset: 0.25em; }
+.step-nav__link[aria-current] { font-weight: 700; }
+.step-nav__link:disabled { opacity: 0.6; cursor: default; }
+.step-nav__hint { font-size: var(--fs-step-small); font-style: italic; }
+.step-nav__folio { margin-top: auto; font-weight: 700; }
+
+/* ---------- Panel ---------- */
+.step-panel {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 34px clamp(24px, 3.6vw, 64px) 28px clamp(24px, 4.4vw, 72px);
+    border-radius: var(--radius-step);
+    background: var(--c-step-panel);
+}
+.step-panel--compact { flex: 0 0 auto; }
+.step-panel__title { margin: 0; color: inherit; font-size: var(--fs-step-title); font-weight: 700; line-height: 1.2; letter-spacing: 0; }
+.step-panel__subtitle { margin-top: 6px; }
+.step-panel__past { margin-top: 8px; font-size: var(--fs-step-small); font-style: italic; }
+.step-panel__body { flex: 1; min-height: 0; overflow-y: auto; }
+.step-panel__footer { margin-top: auto; display: flex; justify-content: flex-end; align-items: end; gap: 14px; }
+
+/* ---------- Controls ---------- */
+.field {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 14px 20px;
+    border: 1px solid var(--c-step-line);
+    border-radius: var(--radius-step-control);
+    background: var(--c-step-field);
+    color: inherit;
+    font: inherit;
+}
+.field::placeholder { color: #FFFFFFB3; }
+.field:focus-visible { outline: 2px solid var(--c-text); outline-offset: 2px; }
+.btn {
+    min-width: 9em;
+    padding: 14px 24px;
+    border: 1px solid #FFFFFF;
+    border-radius: var(--radius-step-control);
+    background: transparent;
+    color: #FFFFFF;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+.btn--solid { background: #FFFFFF; color: #111111; }
+.btn--small { min-width: 7em; padding: 8px 16px; font-size: var(--fs-step-small); }
+.btn:hover:not(:disabled) { opacity: 0.85; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.change-bar { flex: 1; display: flex; align-items: end; gap: 14px; }
+.change-bar__field { flex: 1; display: grid; gap: 6px; }
+
+/* Outlined, selectable card: analysts and itinerary stops */
+.option-list { margin: 0; padding: 2px; list-style: none; display: grid; align-content: start; gap: 14px; }
+.option {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 14px 24px;
+    border: 1px solid #FFFFFF80;
+    border-radius: 14px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.option:hover, .option[aria-pressed="true"] { background: #FFFFFF4D; }
+.option strong { font-size: var(--fs-step-name); }
+
+/* ---------- Two columns: list left, detail or calendar right ---------- */
+.split { height: 100%; display: grid; grid-template-columns: minmax(240px, 1fr) 2fr; gap: 48px; }
+.split > * { min-height: 0; overflow-y: auto; }
+
+/* ---------- Destinations / Order: ruled rows ---------- */
+.rows { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--c-step-line); }
+.row { display: grid; align-items: center; gap: 24px; padding: 14px 0; border-bottom: 1px solid var(--c-step-line); }
+.row--place { grid-template-columns: 11em minmax(0, 1fr) auto; }
+.row--order { grid-template-columns: 3.5em minmax(0, 1fr) 11em; }
+.row h2 { margin: 0; color: inherit; font-size: var(--fs-step-name); font-weight: 700; }
+.row small { font-size: var(--fs-step-small); }
+.row__ordinal { font-size: var(--fs-step-name); font-weight: 700; }
+.row--removed > :not(button) { opacity: 0.45; }
+.row--removed h2 { text-decoration: line-through; }
+.clamp { cursor: pointer; }
+.clamp:not(.clamp--open) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
+/* ---------- Ways to travel / Type of stay ---------- */
+.row--choices { grid-template-columns: minmax(0, 1fr) auto; padding: 10px 0; }
+.toggle-group { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.toggle {
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1px solid #FFFFFF80;
+    border-radius: var(--radius-step-control);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+.toggle[aria-pressed="true"] { border-color: #FFFFFF; background: #FFFFFF; color: #111111; font-weight: 700; }
+.toggle:disabled { cursor: default; }
+.check { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+.check input, .choice input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: #FFFFFF; }
+
+/* ---------- Choose transport / Choose stays ---------- */
+.option-list--tight { gap: 8px; }
+.option-list--tight .option { padding: 9px 20px; }
+.choices { margin: 0; padding: 0; border: 0; display: grid; gap: 10px; min-width: 0; }
+.choice { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 14px 20px; border: 1px solid #FFFFFF80; border-radius: 14px; }
+.choice:has(input:checked) { border-color: #FFFFFF; background: #FFFFFF29; }
+.detail .choice label { flex: 1; display: flex; align-items: center; gap: 16px; cursor: pointer; }
+.choice strong { font-size: clamp(16px, 1.25vw, 20px); }
+.choice__text { display: grid; gap: 2px; }
+.choice__price { display: grid; gap: 2px; text-align: right; }
+.choice a, .stop a, .trip-total a { color: inherit; text-underline-offset: 4px; }
+.no-options { padding: 24px; border: 1px dashed #FFFFFF99; border-radius: 14px; display: grid; gap: 6px; }
+
+/* ---------- Dates ---------- */
+.date-fields { display: flex; flex-wrap: wrap; gap: 24px 64px; padding: 2px; }
+.date-fields label { display: grid; gap: 8px; width: min(100%, 320px); font-weight: 700; }
+
+/* ---------- Calendar ---------- */
+.calendar { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-content: start; gap: 32px 48px; }
+.calendar h2 { margin: 0 0 12px; color: inherit; font-size: var(--fs-step-body); font-weight: 700; }
+.calendar__grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 6px; text-align: center; font-size: var(--fs-step-small); }
+.calendar__grid > span { padding: 6px 0; }
+.calendar__day { opacity: 0.55; }
+.calendar__day--trip { opacity: 1; }
+.calendar__day--selected { background: #FFFFFF; color: #111111; font-weight: 700; }
+.calendar__day--first { border-radius: 8px 0 0 8px; }
+.calendar__day--last { border-radius: 0 8px 8px 0; }
+.calendar__day--first.calendar__day--last { border-radius: 8px; }
+
+/* ---------- Trip so far ---------- */
+.stops { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 24px; }
+.stop { display: grid; gap: 4px; padding: 14px 26px; border: 1px solid #FFFFFF80; border-radius: 14px; }
+.stop header { display: flex; justify-content: space-between; align-items: baseline; }
+.stop__note { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-style: italic; }
+.stop h2 { margin: 0; color: inherit; font-size: var(--fs-step-name); font-weight: 700; }
+
+.trip-total { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 40px; margin-top: 18px; padding: 14px 26px; border-radius: 14px; background: #FFFFFF1F; }
+.trip-total > div { display: grid; align-content: start; gap: 4px; max-width: 30em; }
+.trip-total strong { font-size: var(--fs-step-name); }
+
+/* "Save as PDF" on the finished trip */
+@media print {
+    .plan, .plan .step-panel { background: none; color: #111111; }
+    .plan .fullbleed { height: auto; min-height: 0; background: none; }
+    .plan .fullbleed__content { padding: 0; color: #111111; }
+    .plan picture, .plan .fullbleed__img, .step-nav, .step-panel__footer { display: none; }
+    .plan .fullbleed::before, .plan .fullbleed::after { display: none; }
+    .plan__grid { display: block; }
+    .step-panel__body { overflow: visible; }
+    .stop, .trip-total { border: 1px solid #999999; break-inside: avoid; }
+    .plan a { color: inherit; }
+}
+
+@media (max-width: 900px) {
+    .row--choices { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .toggle-group { justify-content: flex-start; }
+    .plan .fullbleed { height: auto; min-height: 100svh; }
+    .plan .fullbleed__content { min-height: 100svh; box-sizing: border-box; padding: 24px 16px; }
+    .plan__grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 20px; }
+    .step-nav { padding: 0; min-width: 0; }
+    .step-nav__list { display: flex; overflow-x: auto; white-space: nowrap; padding-bottom: 6px; }
+    .step-nav__folio { display: none; }
+    .step-panel__body, .split > * { overflow: visible; }
+    .split, .row--place { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .row--place .btn { justify-self: start; }
+    .row--order { grid-template-columns: 3em minmax(0, 1fr); }
+    .row--order > :last-child { grid-column: 2; }
+    .split { gap: 28px; }
+    .stops { grid-template-columns: minmax(0, 1fr); }
+    .step-panel__footer, .change-bar { flex-wrap: wrap; }
+    .change-bar__field { flex-basis: 100%; }
+}
