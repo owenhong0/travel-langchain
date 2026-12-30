@@ -1,3 +1,4 @@
+// src/types/orchestrator.ts
 // Mirrors OrchestratorState + every interrupt() payload across
 // trip_info_graph.py, leg_transportation_graph.py, lodging_graph.py, trip_orchestrator.py
 
@@ -161,6 +162,7 @@ export type Interrupt =
       message: string;
       recommendation_reasoning: string | null;
       options: TransportOption[];
+      leg?: TransportLeg;
     }
   | { type: "stay_type_review"; message: string; stay_legs: StayLeg[] }
   | {
@@ -168,6 +170,7 @@ export type Interrupt =
       message: string;
       recommendation_reasoning: string | null;
       options: StayOption[];
+      leg?: StayLeg;
     };
 
 // ---------- InitialTripState (trip_orchestrator.py INITIAL_STATE) ----------

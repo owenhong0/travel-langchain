@@ -1,3 +1,4 @@
+// src/context/ReviewTimeline.tsx
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { useTripThreadContext } from "../hooks/useTripThreadContext.ts";
 import type { Interrupt } from "../types/orchestrator.ts";
@@ -5,6 +6,7 @@ import { ROUTE_FOR_INTERRUPT } from "../lib/interruptRoutes.ts";
 
 interface LocationState {
   viewingCheckpointId?: string;
+  confirming?: boolean;
 }
 
 interface TimelineStep {
@@ -17,24 +19,28 @@ interface TimelineStep {
 }
 
 const INTERRUPT_LABELS: Record<Interrupt["type"], string> = {
-  human_feedback: "Human Feedback",
+  human_feedback: "Travel Analysts",
   review_destinations: "Review Destinations",
-  order_review: "Order Review",
-  start_date_request: "Start Date",
-  date_review: "Date Review",
-  loyalty_programmes_request: "Loyalty Programs",
-  home_context_request: "Home Context",
-  transport_mode_review: "Transport Mode",
-  leg_transport_review: "Transport Options",
-  stay_type_review: "Stay Type",
-  stay_review: "Accommodation",
+  order_review: "Order Destinations",
+  start_date_request: "Trip Dates",
+  date_review: "Review Itinerary",
+  loyalty_programmes_request: "Hotel Points",
+  home_context_request: "Home City",
+  transport_mode_review: "Ways to Travel",
+  leg_transport_review: "Choose Transport",
+  stay_type_review: "Type of Stay",
+  stay_review: "Choose Stays",
 };
+
+// Every leg (or stay) is its own interrupt, but they share one page, so they get one link.
+const GROUPED: string[] = ["leg_transport_review", "stay_review"];
 
 export function ReviewTimeline() {
   const { interruptHistory, isStreaming, interrupt } = useTripThreadContext();
   const { threadId } = useParams<{ threadId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
+  const isConfirming = (location.state as LocationState | null)?.confirming;
   const currentViewingId = (location.state as LocationState | null)?.viewingCheckpointId;
 
   // checkpoint_id is ULID-based, so a lexical sort is also a chronological sort.
@@ -42,7 +48,7 @@ export function ReviewTimeline() {
     a.checkpoint_id.localeCompare(b.checkpoint_id)
   );
 
-  const timelineSteps: TimelineStep[] = sortedHistory.map((entry, index) => {
+  const allSteps: TimelineStep[] = sortedHistory.map((entry, index) => {
     const isLastEntry = index === sortedHistory.length - 1;
     // The most recent checkpoint is "current" only if its type still matches
     // the live interrupt — guards against a stale last-entry right after a
@@ -61,6 +67,16 @@ export function ReviewTimeline() {
     };
   });
 
+  const timelineSteps = allSteps.reduce<TimelineStep[]>((steps, step) => {
+    const last = steps[steps.length - 1];
+    if (last && last.type === step.type && GROUPED.includes(step.type)) {
+      steps[steps.length - 1] = { ...step, isActive: step.isActive || last.isActive };
+    } else {
+      steps.push(step);
+    }
+    return steps;
+  }, []);
+
   const handleStepClick = (step: TimelineStep) => {
     if (!threadId) return;
     navigate(`/trip/${threadId}/${step.route}`, {
@@ -71,51 +87,29 @@ export function ReviewTimeline() {
   };
 
   return (
-    <nav className="review-timeline" role="navigation" aria-label="Trip progress timeline">
-      <div className="timeline-header">
-        <h3>Trip Progress</h3>
-        {isStreaming && (
-          <div className="timeline-status">
-            <div className="streaming-indicator" />
-            <span className="status-text">Processing...</span>
-          </div>
-        )}
-      </div>
-
-      <div className="timeline-steps">
-        {timelineSteps.map((step, index) => (
-          <button
-            key={`${step.checkpointId}-${step.type}`}
-            type="button"
-            className={[
-              "timeline-step",
-              `timeline-step--${step.status}`,
-              step.isActive && "timeline-step--active",
-              step.isHead && "timeline-step--head",
-            ].filter(Boolean).join(" ")}
-            onClick={() => handleStepClick(step)}
-            aria-current={step.isActive ? "step" : undefined}
-            title={`${INTERRUPT_LABELS[step.type]}${step.isHead ? " (current)" : ""}`}
-          >
-            <div className="step-indicator">
-              <div className="step-dot" />
-              {index < timelineSteps.length - 1 && <div className="step-connector" />}
-            </div>
-            <div className="step-content">
-              <div className="step-label">
+    <aside className="step-nav">
+      <p className="step-nav__brand">Journeyman</p>
+      <nav aria-label="Trip progress">
+        <ol className="step-nav__list">
+          {timelineSteps.map((step) => (
+            <li
+              key={`${step.checkpointId}-${step.type}`}
+              className={step.type === "loyalty_programmes_request" ? "step-nav__section" : undefined}
+            >
+              <button
+                type="button"
+                className="step-nav__link text-button"
+                onClick={() => handleStepClick(step)}
+                aria-current={step.isActive ? "step" : undefined}
+              >
                 {INTERRUPT_LABELS[step.type] || step.type}
-              </div>
-              {step.isHead && <div className="step-badge">Current</div>}
-            </div>
-          </button>
-        ))}
-      </div>
-
-      {timelineSteps.length === 0 && (
-        <div className="timeline-empty">
-          <p>No review steps yet</p>
-        </div>
-      )}
-    </nav>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      {isConfirming && <p className="step-nav__hint">Want to change something? Go back to any step.</p>}
+      <p className="step-nav__folio">No. 1</p>
+    </aside>
   );
 }

@@ -1,3 +1,4 @@
+// src/hooks/useReviewInterrupt.ts
 import { useLocation } from "react-router-dom";
 import { useTripThreadContext } from "./useTripThreadContext";
 import { useInterruptOfType } from "./useInterruptOfType";
@@ -87,9 +88,47 @@ export function useReviewInterrupt<T extends Interrupt["type"]>(
     interrupt,
     values,
     isLive,
-    isStreaming: isLive ? isStreaming : false,
+    isStreaming,
     isProcessing,
     isUnexpected,
     submit,
+  };
+}
+
+/**
+ * For questions that are asked together: every transport leg, or every stay.
+ * Live: whatever is still waiting. Past: the last version of each one from that point in the history.
+ */
+export function useReviewGroup<T extends "leg_transport_review" | "stay_review">(type: T) {
+  type Value = Extract<Interrupt, { type: T }>;
+  const { pending, resumeMany, isStreaming, interruptHistory, values } = useTripThreadContext();
+  const location = useLocation();
+  const viewingCheckpointId = (location.state as LocationState | null)?.viewingCheckpointId;
+  const isLive = !viewingCheckpointId;
+
+  let items: { id: string; value: Value }[];
+  if (isLive) {
+    items = pending.filter((p) => p.value.type === type) as { id: string; value: Value }[];
+  } else {
+    const sorted = [...interruptHistory].sort((a, b) => a.checkpoint_id.localeCompare(b.checkpoint_id));
+    const at = sorted.findLastIndex((s) => s.checkpoint_id === viewingCheckpointId);
+    let from = at;
+    while (from > 0 && sorted[from - 1].interrupt_type === type) from--;
+    const latest = new Map<string, { id: string; value: Value }>();
+    for (const snap of at === -1 ? [] : sorted.slice(from, at + 1)) {
+      const value = snap.interrupt_value as unknown as Value;
+      const key = "leg" in value ? JSON.stringify(value.leg) : snap.checkpoint_id;
+      latest.set(key, { id: key, value });
+    }
+    items = [...latest.values()];
+  }
+
+  return {
+    items,
+    values: values as InitialTripState | undefined,
+    isLive,
+    isStreaming,
+    isProcessing: isLive && !items.length && isStreaming,
+    submit: resumeMany,
   };
 }

@@ -16,7 +16,7 @@ export function createFixtureClient(): TripClient {
                 const opts = payload as unknown as StreamPayload | undefined;
                 // A resume moves one step on; a fork passes the checkpoint it branches from.
                 if (opts?.command?.resume !== undefined) {
-                    advance(opts.checkpoint?.checkpoint_id);
+                    advance(opts.checkpoint?.checkpoint_id, opts.command.resume);
                 } else if (!opts?.command) {
                     reset(); // a fresh start begins the sequence again
                 }

@@ -11,6 +11,7 @@ import {DateReviewInterrupt} from "./components/interrupts/DateReviewInterrupt";
 import {LoyaltyProgrammesRequestInterrupt} from "./components/interrupts/LoyaltyProgrammesRequestInterrupt";
 import {HomeContextRequestInterrupt} from "./components/interrupts/HomeContextRequestInterrupt";
 import {TransportModeReviewInterrupt} from "./components/interrupts/TransportModeReviewInterrupt";
+import {LegTransportReviewInterrupt} from "./components/interrupts/LegTransportReviewInterrupt";
 import {StayReviewInterrupt} from "./components/interrupts/StayReviewInterrupt";
 import {StayTypeReviewInterrupt} from "./components/interrupts/StayTypeReviewInterrupt";
 import "./App.css";
@@ -27,8 +28,8 @@ export default function App() {
 
                 {/* Trip routes with thread context and layout */}
                 <Route path="/trip/:threadId" element={<TripThreadProvider><Outlet/></TripThreadProvider>}>
-                    <Route path="analysts" element={<HumanFeedbackInterrupt/>}/> {/* full-bleed, no sidebar */}
                     <Route element={<TripLayout/>}>
+                        <Route path="analysts" element={<HumanFeedbackInterrupt/>}/>
                         <Route path="destinations/review" element={<ReviewDestinationsInterrupt/>}/>
                         <Route path="destinations/order" element={<OrderReviewInterrupt/>}/>
                         <Route path="dates/range" element={<StartDateRequestInterrupt/>}/>
@@ -36,6 +37,7 @@ export default function App() {
                         <Route path="loyalty" element={<LoyaltyProgrammesRequestInterrupt/>}/>
                         <Route path="home-context" element={<HomeContextRequestInterrupt/>}/>
                         <Route path="transport" element={<TransportModeReviewInterrupt/>}/>
+                        <Route path="transport/options" element={<LegTransportReviewInterrupt/>}/>
                         <Route path="stays/types" element={<StayTypeReviewInterrupt/>}/>
                         <Route path="stays" element={<StayReviewInterrupt/>}/>
                         <Route path="summary" element={<TripSummary/>}/>
